@@ -63,6 +63,23 @@ Result readError(const ReadHandle &h, const QString &where)
     return mapMessage(msg, h.hasPassword, hasEncryptedEntries(h.a), where);
 }
 
+// Every real archive reader libarchive has, minus mtree.
+void supportArchiveFormats(struct archive *a)
+{
+    archive_read_support_format_7zip(a);
+    archive_read_support_format_ar(a);
+    archive_read_support_format_cab(a);
+    archive_read_support_format_cpio(a);
+    archive_read_support_format_iso9660(a);
+    archive_read_support_format_lha(a);
+    archive_read_support_format_rar(a);
+    archive_read_support_format_rar5(a);
+    archive_read_support_format_tar(a);
+    archive_read_support_format_warc(a);
+    archive_read_support_format_xar(a);
+    archive_read_support_format_zip(a);
+}
+
 Result openRead(const ArchiveRef &ref, const QString &password, ReadHandle &h)
 {
     if (!QFileInfo::exists(ref.path))
@@ -93,7 +110,14 @@ Result openRead(const ArchiveRef &ref, const QString &password, ReadHandle &h)
     if (h.fmt.kind == Kind::Stream) {
         archive_read_support_format_raw(h.a);
     } else {
-        archive_read_support_format_all(h.a);
+        // AGENT-GUARD: format_all includes the mtree reader, which accepts
+        // plain text ("1\n2\n3…" became 5000 entries); listArchive rejects an
+        // mtree result. uuencoded input uses the explicit list, so its decoded
+        // text falls through to raw instead.
+        if (h.fmt.id == QLatin1String("uu"))
+            supportArchiveFormats(h.a);
+        else
+            archive_read_support_format_all(h.a);
         if (h.fmt.id == QLatin1String("uu"))
             archive_read_support_format_raw(h.a);
     }
@@ -170,6 +194,8 @@ Result listArchive(const ArchiveRef &ref, const QString &password, OperationCont
             return readError(h, QStringLiteral("Cannot read archive"));
         if (rc == ARCHIVE_WARN)
             warnings << QString::fromUtf8(archive_error_string(h.a));
+        if (out.entries.isEmpty() && (archive_format(h.a) & ARCHIVE_FORMAT_BASE_MASK) == ARCHIVE_FORMAT_MTREE)
+            return Result::failure(Status::Unsupported, QStringLiteral("Not an archive (looks like a plain text file)."));
         ArchiveEntry entry = toArchiveEntry(h, e);
         if (entry.path.isEmpty())
             continue;

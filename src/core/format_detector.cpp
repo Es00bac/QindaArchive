@@ -15,7 +15,7 @@ namespace qa {
 namespace {
 
 constexpr qint64 kHeadBytes = 64 * 1024 + 4096;   // covers ISO/UDF descriptors at 32 KiB
-constexpr qint64 kTailBytes = 512;
+constexpr qint64 kTailBytes = 64 * 1024 + 512;  // zip end-of-central-directory may trail a 64 KiB comment
 constexpr qint64 kExeScanBytes = 16 * 1024 * 1024; // SFX/installer markers
 
 bool at(const QByteArray &b, qsizetype offset, const char *sig, qsizetype len)
@@ -102,6 +102,13 @@ QString compressorId(const QByteArray &h)
     return {};
 }
 
+// A zip central directory at the end of the file: self-extractors on any
+// stub (Windows PE, Linux ELF from unzipsfx, shell scripts).
+bool tailHasZipDirectory(const QByteArray &tail)
+{
+    return tail.lastIndexOf(QByteArray("PK\x05\x06", 4)) >= 0;
+}
+
 Detection make(const QString &id, const QString &note = {}, bool byContent = true)
 {
     Detection d;
@@ -140,7 +147,7 @@ Detection detectExecutable(const QByteArray &scan, const QString &fileName)
     }
     if (scan.contains("MSCF\0\0\0\0"))
         return make(QStringLiteral("exe"), QStringLiteral("executable with embedded cabinet"));
-    return make(QStringLiteral("exe"), QStringLiteral("Windows executable"));
+    return make(QStringLiteral("exe"));
 }
 
 } // namespace
@@ -198,10 +205,21 @@ Detection FormatDetector::detectBytes(const QByteArray &h, const QByteArray &tai
     if (at(h, 0, "\x7f" "ELF", 4)) {
         if (at(h, 8, "AI\x02", 3)) return make(QStringLiteral("appimage"), QStringLiteral("AppImage type 2"));
         if (at(h, 8, "AI\x01", 3)) return make(QStringLiteral("appimage"), QStringLiteral("AppImage type 1 (ISO)"));
+        if (tailHasZipDirectory(tail)) {
+            Detection d = make(QStringLiteral("zip"), QStringLiteral("self-extracting ZIP"));
+            d.sfx = true;
+            return d;
+        }
         return Detection {};
     }
-    if (at(h, 0, "MZ"))
-        return detectExecutable(h, fileName);
+    if (at(h, 0, "MZ")) {
+        Detection d = detectExecutable(h, fileName);
+        if (d.formatId == QLatin1String("exe") && tailHasZipDirectory(tail)) {
+            d = make(QStringLiteral("zip"), QStringLiteral("self-extracting ZIP"));
+            d.sfx = true;
+        }
+        return d;
+    }
 
     // --- Images with signatures at fixed offsets ------------------------------
     if (at(h, 0x8001, "CD001") || at(h, 0x8801, "CD001") || at(h, 0x9001, "CD001"))
@@ -226,6 +244,11 @@ Detection FormatDetector::detectBytes(const QByteArray &h, const QByteArray &tai
     // --- Trailers -------------------------------------------------------------
     if (tail.size() >= 512 && at(tail, tail.size() - 512, "koly")) return make(QStringLiteral("dmg"));
     if (tail.size() >= 512 && at(tail, tail.size() - 512, "conectix")) return make(QStringLiteral("vhd"));
+    if (h.startsWith("#!") && tailHasZipDirectory(tail)) {
+        Detection d = make(QStringLiteral("zip"), QStringLiteral("self-extracting ZIP"));
+        d.sfx = true;
+        return d;
+    }
 
     // --- Plain tar ---------------------------------------------------------------
     if (looksLikeTarHeader(h.left(512)))
@@ -276,6 +299,8 @@ Detection FormatDetector::detect(const QString &path)
     QByteArray tail;
     if (size > kTailBytes && file.seek(size - kTailBytes))
         tail = file.read(kTailBytes);
+    else if (head.size() == size)
+        tail = head;   // small file: the head is the whole file
     if (head.startsWith("MZ")) {
         file.seek(0);
         head = file.read(kExeScanBytes);

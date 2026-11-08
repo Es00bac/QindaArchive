@@ -29,7 +29,8 @@ Interaction headlessInteraction(const QString &password)
     auto tries = std::make_shared<int>(0);
     ui.askPassword = [password, tries](const QString &name, bool) -> std::optional<QString> {
         if (password.isEmpty() || (*tries)++ > 0) {
-            err() << name << ": a password is required (use --password)" << Qt::endl;
+            err() << name << (password.isEmpty() ? ": a password is required (use --password)" : ": the password is wrong")
+                  << Qt::endl;
             return std::nullopt;
         }
         return password;
