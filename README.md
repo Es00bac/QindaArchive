@@ -7,12 +7,20 @@ kind by driving libarchive and a set of external tools behind one interface.
 
 ## Features
 
-- Browse archive contents in a tree/list, extract all or a selection, add and remove entries.
-- Create archives with per-format compression level and method.
-- Password-protected archives (asks when needed), multi-volume sets, integrity testing.
-- Smart-subfolder extraction, overwrite handling, path-traversal protection.
-- Batch actions from the command line and from file managers.
-- Format detection by content and by extension.
+- Open several archives in tabs; browse folders with a path bar, sortable columns and
+  multi-selection (click, Ctrl/Shift, keyboard, type-ahead); search the whole archive.
+- Extract everything or a selection (flattened or with folder structure), "Extract here"
+  with a smart subfolder, per-file conflict prompts (replace, skip, keep both, newer),
+  zip-slip and symlink-escape protection through staged extraction.
+- Drag files out to the desktop or a file manager; drop files in to add them.
+- Create archives with format, level, method, solid, password, encrypted file names and
+  split volumes as each backend allows; convert an archive to another format.
+- Edit in place: add files and folders, delete, rename (files and folders), new folders.
+- Open a file inside an archive with its default application; integrity test;
+  properties with method, ratio, solid/encryption, volumes, comments.
+- Content-first format detection (mislabelled files, self-extractors, split volumes).
+- Batch actions for file managers and scripts; window-less `--list`, `--test`,
+  `--formats`, `--backends`.
 
 ## Formats
 
