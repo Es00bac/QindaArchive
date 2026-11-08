@@ -8,6 +8,7 @@
 #include "archive_service.h"
 #include "entry_model.h"
 #include "job.h"
+#include "menu_bridge.h"
 #include "test_support.h"
 #include <QDir>
 #include <QQmlApplicationEngine>
@@ -41,6 +42,7 @@ private:
     QStringList m_warnings;
     AppController *m_app = nullptr;
     QindaTK::FileDialogAdapter *m_dialogs = nullptr;
+    MenuBridge *m_menu = nullptr;
     QQmlApplicationEngine *m_engine = nullptr;
     QQuickWindow *m_window = nullptr;
 
@@ -88,6 +90,7 @@ private:
         QMetaObject::invokeMethod(d, "close");
         QTRY_VERIFY(!d->property("visible").toBool());
     }
+    QQuickItem *list() const { return qobject_cast<QQuickItem *>(find("entryList")); }
     ArchiveDocument *current() const { return qobject_cast<ArchiveDocument *>(m_app->current()); }
     QString make(const QString &name, const QString &format, const QString &password = {}, bool hideNames = false)
     {
@@ -113,8 +116,11 @@ private slots:
         test::makeSampleTree(m_src, { .symlink = false });
         m_app = new AppController(this);
         m_dialogs = new QindaTK::FileDialogAdapter(this);
+        m_menu = new MenuBridge(this);
+        QVERIFY2(m_menu->lastError().isEmpty(), qPrintable(m_menu->lastError()));
+        connectRecentMenu(m_app, m_menu);
         m_engine = new QQmlApplicationEngine(this);
-        exposeToQml(*m_engine, m_app, m_dialogs, false);
+        exposeToQml(*m_engine, m_app, m_dialogs, m_menu, false);
         connect(m_engine, &QQmlEngine::warnings, this, [this](const QList<QQmlError> &list) {
             for (const QQmlError &e : list)
                 m_warnings << e.toString();
@@ -190,6 +196,46 @@ private slots:
         QCOMPARE(m->sortKey(), QString("size"));
         m->sortBy("name");
         if (m->sortKey() != "name" || !m->sortAscending()) m->setSortAscending(true);
+    }
+
+    void menusFromCatalog()
+    {
+        // In-window fallback is visible (no export here) and built from the catalog.
+        QVERIFY(m_menu->inWindowMenuVisible());
+        QVERIFY(find("appMenuBar")->property("visible").toBool());
+        QStringList menuLabels;
+        for (const QVariant &m : m_menu->menus())
+            menuLabels << m.toMap().value("label").toString();
+        QCOMPARE(menuLabels, (QStringList { "File", "Edit", "Archive", "View", "Tools", "Help" }));
+        // Activation goes through the coordinator to dispatch().
+        current()->entries()->clearSelection();
+        QVERIFY(m_menu->activate("edit.select-all"));
+        QTRY_COMPARE(current()->entries()->selectionCount(), current()->entries()->count());
+        QVERIFY(m_menu->activate("edit.select-none"));
+        QTRY_COMPARE(current()->entries()->selectionCount(), 0);
+        // State follows the UI: rename needs exactly one selected item.
+        QTRY_VERIFY(!m_menu->activate("edit.rename"));
+        current()->entries()->selectRow(0, 0);
+        QTRY_VERIFY(m_menu->activate("edit.rename"));
+        QTRY_VERIFY(dialogOpen("namePrompt"));
+        closeDialog("namePrompt");
+        // Checkable state mirrors the window.
+        const bool details = m_window->property("detailsVisible").toBool();
+        QVERIFY(m_menu->activate("view.details"));
+        QTRY_COMPARE(m_window->property("detailsVisible").toBool(), !details);
+        QVERIFY(m_menu->activate("view.details"));
+        // Keyboard shortcuts take the same path.
+        current()->entries()->clearSelection();
+        list()->forceActiveFocus();
+        QTest::keyClick(m_window, Qt::Key_I, Qt::ControlModifier);
+        QTRY_COMPARE(current()->entries()->selectionCount(), current()->entries()->count());
+        // Recent archives appear in File.
+        bool recentFound = false;
+        for (const QVariant &m : m_menu->menus())
+            for (const QVariant &a : m.toMap().value("actions").toList())
+                if (a.toMap().value("id").toString().startsWith("file.recent-"))
+                    recentFound = true;
+        QVERIFY(recentFound);
     }
 
     void dialogs()

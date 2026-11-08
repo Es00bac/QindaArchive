@@ -4,7 +4,11 @@
 #include <QQmlApplicationEngine>
 
 class AppController;
+class MenuBridge;
 namespace QindaTK { class FileDialogAdapter; }
 
 void registerQmlTypes();
-void exposeToQml(QQmlApplicationEngine &engine, AppController *app, QindaTK::FileDialogAdapter *dialogs, bool smoke);
+void exposeToQml(QQmlApplicationEngine &engine, AppController *app, QindaTK::FileDialogAdapter *dialogs,
+                 MenuBridge *menu, bool smoke);
+// Keeps the menu catalog's recent entries in step with the controller.
+void connectRecentMenu(AppController *app, MenuBridge *menu);

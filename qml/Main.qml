@@ -18,109 +18,91 @@ Tk.AppWindow {
 
     function focusList() { archiveView.focusList() }
 
-    // --- Shortcuts -------------------------------------------------------------
-    Shortcut { sequences: [StandardKey.Open]; onActivated: actions.openArchives() }
-    Shortcut { sequences: [StandardKey.New]; onActivated: actions.newArchive([]) }
-    Shortcut { sequence: "Ctrl+W"; enabled: window.doc !== null; onActivated: App.closeDocument(App.currentIndex) }
-    Shortcut { sequences: [StandardKey.Quit]; onActivated: Qt.quit() }
-    Shortcut { sequence: "Ctrl+E"; enabled: window.ready; onActivated: actions.extract(window.selectionCount > 0) }
-    Shortcut { sequence: "Ctrl+Shift+E"; enabled: window.ready; onActivated: actions.extractHere() }
-    Shortcut { sequence: "Ctrl+T"; enabled: window.ready && window.doc.canTest; onActivated: actions.test() }
-    Shortcut { sequence: "F2"; enabled: window.ready && window.doc.canRename && window.selectionCount === 1; onActivated: actions.rename() }
-    Shortcut { sequences: [StandardKey.Delete]; enabled: window.ready && window.doc.canDelete && window.selectionCount > 0; onActivated: actions.deleteSelected() }
-    Shortcut { sequence: "Ctrl+Shift+N"; enabled: window.ready && window.doc.canAdd; onActivated: actions.newFolder() }
-    Shortcut { sequence: "Ctrl+Shift+A"; enabled: window.ready && window.doc.canAdd; onActivated: actions.addFiles() }
-    Shortcut { sequences: [StandardKey.Find]; enabled: window.ready; onActivated: archiveView.focusSearch() }
-    Shortcut { sequence: "Alt+Return"; enabled: window.ready; onActivated: actions.showProperties() }
-    Shortcut { sequence: "F5"; enabled: window.doc !== null; onActivated: App.reloadCurrent() }
-    Shortcut { sequence: "Ctrl+B"; onActivated: window.detailsVisible = !window.detailsVisible }
-    Shortcut { sequence: "Ctrl+I"; enabled: window.ready; onActivated: window.doc.entries.invertSelection() }
-    Shortcut { sequence: "Ctrl+Tab"; enabled: App.documents.length > 1; onActivated: App.currentIndex = (App.currentIndex + 1) % App.documents.length }
-    Shortcut { sequence: "Ctrl+Shift+Tab"; enabled: App.documents.length > 1; onActivated: App.currentIndex = (App.currentIndex + App.documents.length - 1) % App.documents.length }
+    // --- Menus: one catalog (src/app/menu_catalog.cpp) for the desktop's global
+    // menu, the in-window fallback bar and every shortcut. All three call
+    // Menu.activate(id); the coordinator refuses disabled ids and emits
+    // Menu.triggered(id), which dispatch() runs.
+    function dispatch(id) {
+        switch (id) {
+        case "file.new": actions.newArchive([]); break
+        case "file.open": actions.openArchives(); break
+        case "file.close": App.closeDocument(App.currentIndex); break
+        case "file.convert": actions.convert(); break
+        case "file.properties": actions.showProperties(); break
+        case "file.quit": Qt.quit(); break
+        case "edit.select-all": window.doc.entries.selectAll(); break
+        case "edit.invert": window.doc.entries.invertSelection(); break
+        case "edit.select-none": window.doc.entries.clearSelection(); break
+        case "edit.rename": actions.rename(); break
+        case "edit.delete": actions.deleteSelected(); break
+        case "edit.new-folder": actions.newFolder(); break
+        case "edit.find": archiveView.focusSearch(); break
+        case "archive.extract": actions.extract(window.selectionCount > 0); break
+        case "archive.extract-here": actions.extractHere(); break
+        case "archive.add-files": actions.addFiles(); break
+        case "archive.add-folder": actions.addFolder(); break
+        case "archive.test": actions.test(); break
+        case "archive.reload": App.reloadCurrent(); break
+        case "view.up": window.doc.goUp(); break
+        case "view.next-tab": App.currentIndex = (App.currentIndex + 1) % App.documents.length; break
+        case "view.prev-tab": App.currentIndex = (App.currentIndex + App.documents.length - 1) % App.documents.length; break
+        case "view.details": window.detailsVisible = !window.detailsVisible; break
+        case "view.toolbar": window.toolBarsVisible = !window.toolBarsVisible; break
+        case "view.statusbar": window.statusBarVisible = !window.statusBarVisible; break
+        case "tools.backends": actions.showBackends(); break
+        case "tools.open-after": App.openAfterExtract = !App.openAfterExtract; break
+        case "help.formats": actions.showBackends(); break
+        case "help.about": actions.showAbout(); break
+        default:
+            if (id.startsWith("file.recent-")) {
+                const path = Menu.recentPath(Number(id.slice(12)) - 1)
+                if (path.length > 0) App.open(path)
+            }
+        }
+    }
+    readonly property bool canRename: ready && doc.canRename && selectionCount === 1
+    readonly property var menuEnabled: ({
+        "file.close": doc !== null, "file.convert": ready, "file.properties": ready,
+        "edit.select-all": ready, "edit.invert": ready, "edit.select-none": ready && selectionCount > 0,
+        "edit.rename": canRename, "edit.delete": ready && doc.canDelete && selectionCount > 0,
+        "edit.new-folder": ready && doc.canAdd, "edit.find": ready,
+        "archive.extract": ready, "archive.extract-here": ready,
+        "archive.add-files": ready && doc.canAdd, "archive.add-folder": ready && doc.canAdd,
+        "archive.test": ready && doc.canTest, "archive.reload": doc !== null,
+        "view.up": ready && doc.canGoUp,
+        "view.next-tab": App.documents.length > 1, "view.prev-tab": App.documents.length > 1
+    })
+    readonly property var menuChecked: ({
+        "view.details": detailsVisible, "view.toolbar": toolBarsVisible,
+        "view.statusbar": statusBarVisible, "tools.open-after": App.openAfterExtract
+    })
+    function syncMenu() { Menu.applyState(menuEnabled, menuChecked) }
+    onMenuEnabledChanged: syncMenu()
+    onMenuCheckedChanged: syncMenu()
+    Component.onCompleted: syncMenu()
+    Connections {
+        target: Menu
+        function onTriggered(actionId) { window.dispatch(actionId) }
+    }
+    property var shortcutList: Menu.shortcuts()
+    Connections {
+        target: Menu
+        function onMenusChanged() { window.shortcutList = Menu.shortcuts() }
+    }
+    Instantiator {
+        model: window.shortcutList
+        delegate: Shortcut {
+            required property var modelData
+            sequence: modelData.shortcut
+            context: Qt.WindowShortcut
+            onActivated: Menu.activate(modelData.id)
+        }
+    }
 
-    menuBar: Tk.MenuBar {
-        Tk.Menu {
-            title: "&File"
-            Tk.MenuItem { text: "New Archive…"; iconName: "package"; shortcut: "Ctrl+N"; onTriggered: actions.newArchive([]) }
-            Tk.MenuItem { text: "Open…"; iconName: "folder-open"; shortcut: "Ctrl+O"; onTriggered: actions.openArchives() }
-            Tk.Menu {
-                title: "Open Recent"
-                enabled: App.recentArchives.length > 0
-                Repeater {
-                    model: App.recentArchives
-                    delegate: Tk.MenuItem {
-                        required property string modelData
-                        text: App.fileName(modelData)
-                        tooltip: modelData
-                        onTriggered: App.open(modelData)
-                    }
-                }
-                Tk.MenuSeparator { }
-                Tk.MenuItem { text: "Clear Recent"; onTriggered: App.clearRecent() }
-            }
-            Tk.MenuItem { text: "Close Tab"; shortcut: "Ctrl+W"; enabled: window.doc !== null; onTriggered: App.closeDocument(App.currentIndex) }
-            Tk.MenuSeparator { }
-            Tk.MenuItem { text: "Convert To…"; iconName: "replace"; enabled: window.ready; onTriggered: actions.convert() }
-            Tk.MenuItem { text: "Properties"; iconName: "info"; shortcut: "Alt+Return"; enabled: window.ready; onTriggered: actions.showProperties() }
-            Tk.MenuSeparator { }
-            Tk.MenuItem { text: "Quit"; shortcut: "Ctrl+Q"; onTriggered: Qt.quit() }
-        }
-        Tk.Menu {
-            title: "&Edit"
-            Tk.MenuItem { text: "Select All"; shortcut: "Ctrl+A"; enabled: window.ready; onTriggered: window.doc.entries.selectAll() }
-            Tk.MenuItem { text: "Invert Selection"; shortcut: "Ctrl+I"; enabled: window.ready; onTriggered: window.doc.entries.invertSelection() }
-            Tk.MenuItem { text: "Select None"; enabled: window.ready; onTriggered: window.doc.entries.clearSelection() }
-            Tk.MenuSeparator { }
-            Tk.MenuItem { text: "Rename…"; iconName: "pencil"; shortcut: "F2"; enabled: window.ready && window.doc.canRename && window.selectionCount === 1; onTriggered: actions.rename() }
-            Tk.MenuItem { text: "Delete"; iconName: "trash-2"; shortcut: "Del"; danger: true; enabled: window.ready && window.doc.canDelete && window.selectionCount > 0; onTriggered: actions.deleteSelected() }
-            Tk.MenuItem { text: "New Folder…"; iconName: "folder-plus"; shortcut: "Ctrl+Shift+N"; enabled: window.ready && window.doc.canAdd; onTriggered: actions.newFolder() }
-            Tk.MenuSeparator { }
-            Tk.MenuItem { text: "Find in Archive"; iconName: "search"; shortcut: "Ctrl+F"; enabled: window.ready; onTriggered: archiveView.focusSearch() }
-        }
-        Tk.Menu {
-            title: "&Archive"
-            Tk.MenuItem { text: "Extract…"; iconName: "download"; shortcut: "Ctrl+E"; enabled: window.ready; onTriggered: actions.extract(window.selectionCount > 0) }
-            Tk.MenuItem { text: "Extract Here"; iconName: "file-down"; shortcut: "Ctrl+Shift+E"; enabled: window.ready; onTriggered: actions.extractHere() }
-            Tk.MenuSeparator { }
-            Tk.MenuItem { text: "Add Files…"; iconName: "file-plus"; shortcut: "Ctrl+Shift+A"; enabled: window.ready && window.doc.canAdd; onTriggered: actions.addFiles() }
-            Tk.MenuItem { text: "Add Folder…"; iconName: "folder-plus"; enabled: window.ready && window.doc.canAdd; onTriggered: actions.addFolder() }
-            Tk.MenuSeparator { }
-            Tk.MenuItem { text: "Test Integrity"; iconName: "circle-check"; shortcut: "Ctrl+T"; enabled: window.ready && window.doc.canTest; onTriggered: actions.test() }
-            Tk.MenuItem { text: "Reload"; iconName: "refresh-cw"; shortcut: "F5"; enabled: window.doc !== null; onTriggered: App.reloadCurrent() }
-        }
-        Tk.Menu {
-            title: "&View"
-            Tk.MenuItem { text: "Up One Folder"; iconName: "arrow-up"; shortcut: "Backspace"; enabled: window.ready && window.doc.canGoUp; onTriggered: window.doc.goUp() }
-            Tk.MenuItem { text: "Details Panel"; checkable: true; checked: window.detailsVisible; shortcut: "Ctrl+B"; onTriggered: window.detailsVisible = !window.detailsVisible }
-            Tk.MenuItem { text: "Toolbar"; checkable: true; checked: window.toolBarsVisible; onTriggered: window.toolBarsVisible = !window.toolBarsVisible }
-            Tk.MenuItem { text: "Status Bar"; checkable: true; checked: window.statusBarVisible; onTriggered: window.statusBarVisible = !window.statusBarVisible }
-        }
-        Tk.Menu {
-            title: "&Tools"
-            Tk.MenuItem { text: "Formats and Backends…"; iconName: "wrench"; onTriggered: actions.showBackends() }
-            Tk.MenuSeparator { }
-            Tk.Menu {
-                title: "When Extracting Over Files"
-                Repeater {
-                    model: [{ t: "Ask Me", v: "ask" }, { t: "Replace", v: "overwrite" }, { t: "Replace if Newer", v: "newer" },
-                            { t: "Keep Both", v: "rename" }, { t: "Skip", v: "skip" }]
-                    delegate: Tk.MenuItem {
-                        required property var modelData
-                        text: modelData.t
-                        checkable: true
-                        radio: true
-                        checked: App.overwritePolicy === modelData.v
-                        onTriggered: App.overwritePolicy = modelData.v
-                    }
-                }
-            }
-            Tk.MenuItem { text: "Open Folder After Extracting"; checkable: true; checked: App.openAfterExtract; onTriggered: App.openAfterExtract = !App.openAfterExtract }
-        }
-        Tk.Menu {
-            title: "&Help"
-            Tk.MenuItem { text: "Supported Formats…"; onTriggered: actions.showBackends() }
-            Tk.MenuItem { text: "About QindaArchive"; iconName: "info"; onTriggered: actions.showAbout() }
-        }
+    menuBar: AppMenuBar {
+        visible: Menu.inWindowMenuVisible
+        menusModel: Menu.menus
+        onActivated: function(actionId) { Menu.activate(actionId) }
     }
 
     toolBars: Tk.ToolBar {

@@ -5,6 +5,7 @@
 #include "cli.h"
 #include "entry_model.h"
 #include "job.h"
+#include "menu_bridge.h"
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QQmlApplicationEngine>
@@ -91,8 +92,10 @@ int main(int argc, char **argv)
     else if (cli.isSet(QStringLiteral("add-to")))
         controller.setBatch(QStringLiteral("add-to"), files, cli.value(QStringLiteral("add-to")));
 
+    MenuBridge menu;
+    connectRecentMenu(&controller, &menu);
     QQmlApplicationEngine engine;
-    exposeToQml(engine, &controller, &dialogs, cli.isSet(QStringLiteral("smoke-test")));
+    exposeToQml(engine, &controller, &dialogs, &menu, cli.isSet(QStringLiteral("smoke-test")));
     bool warnings = false;
     QObject::connect(&engine, &QQmlEngine::warnings, &app, [&warnings](const QList<QQmlError> &list) {
         for (const QQmlError &e : list)
@@ -106,11 +109,15 @@ int main(int argc, char **argv)
     engine.load(QUrl(batch ? QStringLiteral("qrc:/qml/BatchWindow.qml") : QStringLiteral("qrc:/qml/Main.qml")));
     if (engine.rootObjects().isEmpty())
         return 1;
-    if (batch)
+    if (batch) {
         QTimer::singleShot(0, &controller, &AppController::startBatch);
-    else
+    } else {
+        // Hand the menus to the desktop's global menu; the in-window menu bar
+        // stays visible until the export is live (fail-closed).
+        menu.startExport(qobject_cast<QQuickWindow *>(engine.rootObjects().first()));
         for (const QString &f : files)
             controller.open(f);
+    }
 
     if (cli.isSet(QStringLiteral("smoke-test")) || cli.isSet(QStringLiteral("screenshot"))) {
         QTimer::singleShot(files.isEmpty() ? 1200 : 2500, &app, [&] {
@@ -124,5 +131,7 @@ int main(int argc, char **argv)
             app.exit(warnings ? 3 : 0);
         });
     }
-    return app.exec();
+    const int result = app.exec();
+    menu.stopExport();   // before the window it announced goes away
+    return result;
 }

@@ -105,6 +105,14 @@ QML UI (qml/, QindaTK: Main.qml, BatchWindow.qml, EntryList.qml)
 `format_registry.cpp` is the single table of formats, extensions, MIME types
 and engine preference order; `format_detector` identifies files by content.
 
+## Desktop global menu
+
+On the QindaQt desktop the menus appear in the panel's global menu, exported
+through the desktop's AppShell (the same mechanism as QindaSnes9x). If the
+export is not available the menu bar is shown inside the window instead.
+Building therefore needs `gui-wm/qindaqt-desktop` for its AppShell headers
+and libraries.
+
 ## File-manager integration
 
 - `org.qinda.QindaArchive.desktop` registers every archive MIME type and a "New Archive" action.
