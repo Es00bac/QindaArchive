@@ -5,7 +5,7 @@ EAPI=8
 
 inherit cmake xdg
 
-# The desktop global menu comes from QindaTK itself (D-361, qindatk r20).
+# The desktop global menu comes from QindaTK itself (D-361, qindatk r21).
 
 DESCRIPTION="Native QindaTK archive manager for ZIP, 7z, RAR, tar and many more formats"
 HOMEPAGE="https://github.com/Es00bac"
@@ -18,7 +18,7 @@ IUSE="+cab +compressors +installers +legacy +rar +rar-create +squashfs test unar
 RESTRICT="fetch !test? ( test )"
 
 RDEPEND="
-	>=dev-libs/qindatk-0.1.0-r20
+	>=dev-libs/qindatk-0.1.0-r21
 	dev-qt/qtbase:6[concurrent,gui,widgets]
 	dev-qt/qtdeclarative:6
 	app-arch/libarchive:=[bzip2,lzma,lz4,zstd]
@@ -50,7 +50,7 @@ RDEPEND="
 	unar? ( app-arch/unar )
 "
 DEPEND="
-	>=dev-libs/qindatk-0.1.0-r20
+	>=dev-libs/qindatk-0.1.0-r21
 	dev-qt/qtbase:6[concurrent,gui,widgets]
 	dev-qt/qtdeclarative:6
 	app-arch/libarchive:=[bzip2,lzma,lz4,zstd]

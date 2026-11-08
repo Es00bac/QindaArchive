@@ -109,7 +109,7 @@ and engine preference order; `format_detector` identifies files by content.
 
 On the QindaQt desktop the menus appear in the panel's global menu. That comes
 from QindaTK itself (every `Tk.MenuBar` is exported, D-361, from
-`dev-libs/qindatk-0.1.0-r20`); when no global menu is available the menu bar
+`dev-libs/qindatk-0.1.0-r21`); when no global menu is available the menu bar
 stays inside the window.
 
 ## File-manager integration
