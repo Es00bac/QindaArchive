@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 cmake_minimum_required(VERSION 3.25)
-project(QindaArchive VERSION 0.1.1 LANGUAGES CXX)
+project(QindaArchive VERSION 0.1.2 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
@@ -16,29 +16,6 @@ option(QINDAARCHIVE_APP "Build the QindaTK application (needs QindaTK)" ON)
 if(QINDAARCHIVE_APP)
     find_package(QindaTK REQUIRED)
     find_package(QindaTKWidgets REQUIRED)
-    find_package(Qt6 6.8 REQUIRED COMPONENTS DBus)
-    find_package(Qt6GuiPrivate REQUIRED)
-    find_package(Qt6CorePrivate REQUIRED)
-    # QindaQt AppShell + global menu export (owned by gui-wm/qindaqt-desktop;
-    # shipped without CMake configs, like QindaSnes9x resolves them).
-    find_library(QINDAQT_APP_SHELL_LIB NAMES qindaqt_app_shell PATH_SUFFIXES qt6/qml/QindaQt/AppShell)
-    find_library(QINDAQT_MENU_EXPORT_LIB NAMES qindaqt_app_shell_menu_export)
-    find_library(QINDAQT_MENU_DBUSMENU_LIB NAMES qindaqt_global_menu_dbusmenu)
-    find_library(QINDAQT_MENU_REGISTRAR_LIB NAMES qindaqt_global_menu_registrar)
-    find_library(QINDAQT_MENU_EXPORTER_LIB NAMES qindaqt_global_menu_exporter)
-    find_library(QINDAQT_MENU_OWNERSHIP_LIB NAMES qindaqt_global_menu_ownership)
-    find_library(QINDAQT_MENU_PROTOCOL_LIB NAMES qindaqt_global_menu_protocol)
-    find_path(QINDAQT_APP_SHELL_INCLUDE_DIR qindaqt/app_shell/application_coordinator.h)
-    find_path(QINDAQT_MENU_EXPORT_INCLUDE_DIR qindaqt/app_shell/menu_export/first_party_composition.h)
-    foreach(dependency IN ITEMS QINDAQT_APP_SHELL_LIB QINDAQT_MENU_EXPORT_LIB QINDAQT_MENU_DBUSMENU_LIB
-            QINDAQT_MENU_REGISTRAR_LIB QINDAQT_MENU_EXPORTER_LIB QINDAQT_MENU_OWNERSHIP_LIB
-            QINDAQT_MENU_PROTOCOL_LIB QINDAQT_APP_SHELL_INCLUDE_DIR QINDAQT_MENU_EXPORT_INCLUDE_DIR)
-        if(NOT ${dependency})
-            message(FATAL_ERROR "QindaArchive needs the QindaQt desktop's AppShell/global-menu libraries "
-                                "(${dependency}). Install gui-wm/qindaqt-desktop.")
-        endif()
-    endforeach()
-    cmake_path(GET QINDAQT_APP_SHELL_LIB PARENT_PATH QINDAQT_APP_SHELL_LIB_DIR)
 endif()
 qt_standard_project_setup(REQUIRES 6.8)
 
@@ -57,20 +34,13 @@ if(QINDAARCHIVE_APP)
     file(GLOB QINDAARCHIVE_APP_SOURCES CONFIGURE_DEPENDS src/app/*.cpp src/app/*.h)
     list(FILTER QINDAARCHIVE_APP_SOURCES EXCLUDE REGEX ".*/main\\.cpp$")
     add_library(qindaarchive_app STATIC ${QINDAARCHIVE_APP_SOURCES})
-    target_include_directories(qindaarchive_app PUBLIC src/app ${QINDAQT_APP_SHELL_INCLUDE_DIR}
-                               ${QINDAQT_MENU_EXPORT_INCLUDE_DIR})
+    target_include_directories(qindaarchive_app PUBLIC src/app)
     target_link_libraries(qindaarchive_app PUBLIC qindaarchive_core Qt6::Gui Qt6::Qml Qt6::Quick
-                          Qt6::Widgets Qt6::DBus Qt6::GuiPrivate Qt6::CorePrivate
-                          QindaTK::qindatk QindaTK::qindatk_widgets
-                          ${QINDAQT_MENU_EXPORT_LIB} ${QINDAQT_MENU_DBUSMENU_LIB} ${QINDAQT_MENU_REGISTRAR_LIB}
-                          ${QINDAQT_MENU_EXPORTER_LIB} ${QINDAQT_MENU_OWNERSHIP_LIB} ${QINDAQT_MENU_PROTOCOL_LIB}
-                          ${QINDAQT_APP_SHELL_LIB})
+                          Qt6::Widgets QindaTK::qindatk QindaTK::qindatk_widgets)
     file(GLOB QINDAARCHIVE_QML CONFIGURE_DEPENDS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} qml/*.qml qml/*.js)
     qt_add_executable(qindaarchive src/app/main.cpp)
     target_link_libraries(qindaarchive PRIVATE qindaarchive_app Qt6::QuickControls2)
     qt_add_resources(qindaarchive ui PREFIX / FILES ${QINDAARCHIVE_QML})
-    # libqindaqt_app_shell.so lives in the QindaQt.AppShell QML module directory.
-    set_target_properties(qindaarchive PROPERTIES INSTALL_RPATH "${QINDAQT_APP_SHELL_LIB_DIR}")
     install(TARGETS qindaarchive RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
     install(FILES packaging/org.qinda.QindaArchive.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
     install(FILES packaging/qindaarchive.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)

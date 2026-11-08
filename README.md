@@ -107,11 +107,10 @@ and engine preference order; `format_detector` identifies files by content.
 
 ## Desktop global menu
 
-On the QindaQt desktop the menus appear in the panel's global menu, exported
-through the desktop's AppShell (the same mechanism as QindaSnes9x). If the
-export is not available the menu bar is shown inside the window instead.
-Building therefore needs `gui-wm/qindaqt-desktop` for its AppShell headers
-and libraries.
+On the QindaQt desktop the menus appear in the panel's global menu. That comes
+from QindaTK itself (every `Tk.MenuBar` is exported, D-361, from
+`dev-libs/qindatk-0.1.0-r20`); when no global menu is available the menu bar
+stays inside the window.
 
 ## File-manager integration
 

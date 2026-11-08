@@ -18,10 +18,11 @@ Tk.AppWindow {
 
     function focusList() { archiveView.focusList() }
 
-    // --- Menus: one catalog (src/app/menu_catalog.cpp) for the desktop's global
-    // menu, the in-window fallback bar and every shortcut. All three call
-    // Menu.activate(id); the coordinator refuses disabled ids and emits
-    // Menu.triggered(id), which dispatch() runs.
+    // --- Menus and shortcuts ----------------------------------------------------
+    // AGENT-NOTE: this is a plain Tk.MenuBar. QindaTK (D-361) publishes every
+    // Tk.MenuBar to the QindaQt global menu and collapses it in the window
+    // while the panel shows it; nothing here manages that. Menu items,
+    // shortcuts and toolbar buttons all go through dispatch(id).
     function dispatch(id) {
         switch (id) {
         case "file.new": actions.newArchive([]); break
@@ -53,11 +54,6 @@ Tk.AppWindow {
         case "tools.open-after": App.openAfterExtract = !App.openAfterExtract; break
         case "help.formats": actions.showBackends(); break
         case "help.about": actions.showAbout(); break
-        default:
-            if (id.startsWith("file.recent-")) {
-                const path = Menu.recentPath(Number(id.slice(12)) - 1)
-                if (path.length > 0) App.open(path)
-            }
         }
     }
     readonly property bool canRename: ready && doc.canRename && selectionCount === 1
@@ -72,37 +68,123 @@ Tk.AppWindow {
         "view.up": ready && doc.canGoUp,
         "view.next-tab": App.documents.length > 1, "view.prev-tab": App.documents.length > 1
     })
-    readonly property var menuChecked: ({
-        "view.details": detailsVisible, "view.toolbar": toolBarsVisible,
-        "view.statusbar": statusBarVisible, "tools.open-after": App.openAfterExtract
-    })
-    function syncMenu() { Menu.applyState(menuEnabled, menuChecked) }
-    onMenuEnabledChanged: syncMenu()
-    onMenuCheckedChanged: syncMenu()
-    Component.onCompleted: syncMenu()
-    Connections {
-        target: Menu
-        function onTriggered(actionId) { window.dispatch(actionId) }
-    }
-    property var shortcutList: Menu.shortcuts()
-    Connections {
-        target: Menu
-        function onMenusChanged() { window.shortcutList = Menu.shortcuts() }
-    }
+    readonly property var shortcutTable: [
+        { keys: [StandardKey.New], id: "file.new" }, { keys: [StandardKey.Open], id: "file.open" },
+        { keys: ["Ctrl+W"], id: "file.close" }, { keys: ["Ctrl+Shift+C"], id: "file.convert" },
+        { keys: ["Alt+Return"], id: "file.properties" }, { keys: [StandardKey.Quit], id: "file.quit" },
+        { keys: ["Ctrl+I"], id: "edit.invert" }, { keys: ["Ctrl+D"], id: "edit.select-none" },
+        { keys: ["F2"], id: "edit.rename" }, { keys: [StandardKey.Delete], id: "edit.delete" },
+        { keys: ["Ctrl+Shift+N"], id: "edit.new-folder" }, { keys: [StandardKey.Find], id: "edit.find" },
+        { keys: ["Ctrl+E"], id: "archive.extract" }, { keys: ["Ctrl+Shift+E"], id: "archive.extract-here" },
+        { keys: ["Ctrl+Shift+A"], id: "archive.add-files" }, { keys: ["Ctrl+Shift+F"], id: "archive.add-folder" },
+        { keys: ["Ctrl+T"], id: "archive.test" }, { keys: ["F5"], id: "archive.reload" },
+        { keys: ["Alt+Up"], id: "view.up" }, { keys: ["Ctrl+Tab"], id: "view.next-tab" },
+        { keys: ["Ctrl+Shift+Tab"], id: "view.prev-tab" }, { keys: ["Ctrl+B"], id: "view.details" },
+        { keys: ["F1"], id: "help.formats" }
+    ]
     Instantiator {
-        model: window.shortcutList
+        model: window.shortcutTable
         delegate: Shortcut {
             required property var modelData
-            sequence: modelData.shortcut
-            context: Qt.WindowShortcut
-            onActivated: Menu.activate(modelData.id)
+            sequences: modelData.keys
+            enabled: window.menuEnabled[modelData.id] !== false
+            onActivated: window.dispatch(modelData.id)
         }
     }
 
-    menuBar: AppMenuBar {
-        visible: Menu.inWindowMenuVisible
-        menusModel: Menu.menus
-        onActivated: function(actionId) { Menu.activate(actionId) }
+    menuBar: Tk.MenuBar {
+        objectName: "mainMenuBar"
+        Tk.Menu {
+            title: "&File"
+            Tk.MenuItem { objectName: "menu_file.new"; text: "&New Archive…"; shortcut: "Ctrl+N"; onTriggered: window.dispatch("file.new") }
+            Tk.MenuItem { objectName: "menu_file.open"; text: "&Open…"; shortcut: "Ctrl+O"; onTriggered: window.dispatch("file.open") }
+            Tk.Menu {
+                id: recentMenu
+                title: "Open &Recent"
+                enabled: App.recentArchives.length > 0
+                Instantiator {
+                    model: App.recentArchives
+                    delegate: Tk.MenuItem {
+                        required property string modelData
+                        text: App.fileName(modelData)
+                        tooltip: modelData
+                        onTriggered: App.open(modelData)
+                    }
+                    onObjectAdded: function(index, object) { recentMenu.insertItem(index, object) }
+                    onObjectRemoved: function(index, object) { recentMenu.removeItem(object) }
+                }
+                Tk.MenuSeparator { }
+                Tk.MenuItem { text: "&Clear Recent"; onTriggered: App.clearRecent() }
+            }
+            Tk.MenuItem { text: "&Close Tab"; shortcut: "Ctrl+W"; enabled: window.menuEnabled["file.close"]; onTriggered: window.dispatch("file.close") }
+            Tk.MenuSeparator { }
+            Tk.MenuItem { text: "Con&vert To…"; shortcut: "Ctrl+Shift+C"; enabled: window.menuEnabled["file.convert"]; onTriggered: window.dispatch("file.convert") }
+            Tk.MenuItem { text: "&Properties"; shortcut: "Alt+Return"; enabled: window.menuEnabled["file.properties"]; onTriggered: window.dispatch("file.properties") }
+            Tk.MenuSeparator { }
+            Tk.MenuItem { text: "&Quit"; shortcut: "Ctrl+Q"; onTriggered: window.dispatch("file.quit") }
+        }
+        Tk.Menu {
+            title: "&Edit"
+            Tk.MenuItem { objectName: "menu_edit.select-all"; text: "Select &All"; shortcut: "Ctrl+A"; enabled: window.menuEnabled["edit.select-all"]; onTriggered: window.dispatch("edit.select-all") }
+            Tk.MenuItem { text: "&Invert Selection"; shortcut: "Ctrl+I"; enabled: window.menuEnabled["edit.invert"]; onTriggered: window.dispatch("edit.invert") }
+            Tk.MenuItem { text: "Select &None"; shortcut: "Ctrl+D"; enabled: window.menuEnabled["edit.select-none"]; onTriggered: window.dispatch("edit.select-none") }
+            Tk.MenuSeparator { }
+            Tk.MenuItem { objectName: "menu_edit.rename"; text: "&Rename…"; shortcut: "F2"; enabled: window.menuEnabled["edit.rename"]; onTriggered: window.dispatch("edit.rename") }
+            Tk.MenuItem { text: "&Delete"; shortcut: "Del"; danger: true; enabled: window.menuEnabled["edit.delete"]; onTriggered: window.dispatch("edit.delete") }
+            Tk.MenuItem { text: "New &Folder…"; shortcut: "Ctrl+Shift+N"; enabled: window.menuEnabled["edit.new-folder"]; onTriggered: window.dispatch("edit.new-folder") }
+            Tk.MenuSeparator { }
+            Tk.MenuItem { text: "&Find in Archive"; shortcut: "Ctrl+F"; enabled: window.menuEnabled["edit.find"]; onTriggered: window.dispatch("edit.find") }
+        }
+        Tk.Menu {
+            title: "&Archive"
+            Tk.MenuItem { text: "&Extract…"; shortcut: "Ctrl+E"; enabled: window.menuEnabled["archive.extract"]; onTriggered: window.dispatch("archive.extract") }
+            Tk.MenuItem { text: "Extract &Here"; shortcut: "Ctrl+Shift+E"; enabled: window.menuEnabled["archive.extract-here"]; onTriggered: window.dispatch("archive.extract-here") }
+            Tk.MenuSeparator { }
+            Tk.MenuItem { text: "&Add Files…"; shortcut: "Ctrl+Shift+A"; enabled: window.menuEnabled["archive.add-files"]; onTriggered: window.dispatch("archive.add-files") }
+            Tk.MenuItem { text: "Add F&older…"; shortcut: "Ctrl+Shift+F"; enabled: window.menuEnabled["archive.add-folder"]; onTriggered: window.dispatch("archive.add-folder") }
+            Tk.MenuSeparator { }
+            Tk.MenuItem { text: "&Test Integrity"; shortcut: "Ctrl+T"; enabled: window.menuEnabled["archive.test"]; onTriggered: window.dispatch("archive.test") }
+            Tk.MenuItem { text: "&Reload"; shortcut: "F5"; enabled: window.menuEnabled["archive.reload"]; onTriggered: window.dispatch("archive.reload") }
+        }
+        Tk.Menu {
+            title: "&View"
+            Tk.MenuItem { text: "&Up One Folder"; shortcut: "Alt+Up"; enabled: window.menuEnabled["view.up"]; onTriggered: window.dispatch("view.up") }
+            Tk.MenuItem { text: "&Next Tab"; shortcut: "Ctrl+Tab"; enabled: window.menuEnabled["view.next-tab"]; onTriggered: window.dispatch("view.next-tab") }
+            Tk.MenuItem { text: "&Previous Tab"; shortcut: "Ctrl+Shift+Tab"; enabled: window.menuEnabled["view.prev-tab"]; onTriggered: window.dispatch("view.prev-tab") }
+            Tk.MenuSeparator { }
+            Tk.MenuItem { objectName: "menu_view.details"; text: "&Details Panel"; shortcut: "Ctrl+B"; checkable: true; checked: window.detailsVisible; onTriggered: window.detailsVisible = checked }
+            Tk.MenuItem { text: "&Toolbar"; checkable: true; checked: window.toolBarsVisible; onTriggered: window.toolBarsVisible = checked }
+            Tk.MenuItem { text: "&Status Bar"; checkable: true; checked: window.statusBarVisible; onTriggered: window.statusBarVisible = checked }
+        }
+        Tk.Menu {
+            title: "&Tools"
+            Tk.MenuItem { text: "&Formats and Backends…"; onTriggered: window.dispatch("tools.backends") }
+            Tk.MenuSeparator { }
+            Tk.Menu {
+                id: overwriteMenu
+                title: "When Extracting &Over Files"
+                Instantiator {
+                    model: [{ t: "&Ask Me", v: "ask" }, { t: "&Replace", v: "overwrite" }, { t: "Replace if &Newer", v: "newer" },
+                            { t: "&Keep Both", v: "rename" }, { t: "&Skip", v: "skip" }]
+                    delegate: Tk.MenuItem {
+                        required property var modelData
+                        text: modelData.t
+                        checkable: true
+                        radio: true
+                        checked: App.overwritePolicy === modelData.v
+                        onTriggered: App.overwritePolicy = modelData.v
+                    }
+                    onObjectAdded: function(index, object) { overwriteMenu.insertItem(index, object) }
+                    onObjectRemoved: function(index, object) { overwriteMenu.removeItem(object) }
+                }
+            }
+            Tk.MenuItem { text: "&Open Folder After Extracting"; checkable: true; checked: App.openAfterExtract; onTriggered: App.openAfterExtract = checked }
+        }
+        Tk.Menu {
+            title: "&Help"
+            Tk.MenuItem { text: "&Supported Formats"; shortcut: "F1"; onTriggered: window.dispatch("help.formats") }
+            Tk.MenuItem { text: "&About QindaArchive"; onTriggered: window.dispatch("help.about") }
+        }
     }
 
     toolBars: Tk.ToolBar {

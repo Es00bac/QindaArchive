@@ -18,13 +18,10 @@ QindaArchive is a QindaTK (Qt 6 / QML) archive manager. Read `README.md` first.
 
 ## Menus and the desktop global menu
 
-Menus are not hand-written QML. `src/app/menu_catalog.cpp` lists every
-command as a QindaQt AppShell `ActionSpec`; `MenuBridge` (`Menu` in QML)
-owns the `ApplicationCoordinator`, exports it to the QindaQt global menu
-(`composeFirstPartyMenuExport`, libraries from gui-wm/qindaqt-desktop) and
-reports `inWindowMenuVisible` — `AppMenuBar.qml` renders the same catalog in
-the window only while the export is not live. Keyboard shortcuts are
-generated from the catalog too. Every path calls `Menu.activate(id)`;
-`Main.qml` `dispatch(id)` runs it and `menuEnabled`/`menuChecked` keep state.
-Adding a command = catalog entry (with a shortcut — the registry rejects
-none) + dispatch case + state entry. Never add a QML-only `Tk.MenuItem`.
+The menus are an ordinary `Tk.MenuBar` in `qml/Main.qml`. QindaTK publishes
+every `Tk.MenuBar` to the QindaQt global menu and collapses it in the window
+while the panel shows it (QindaTK D-361) — this app does nothing for that and
+must not add its own export. Menu items, keyboard shortcuts and toolbar
+buttons all call `dispatch(id)`; `menuEnabled` holds the enabled state.
+Adding a command = a `Tk.MenuItem` (with its `shortcut` display text) + a
+`dispatch` case + a `shortcutTable` entry when it has a key.
