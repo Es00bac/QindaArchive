@@ -30,7 +30,7 @@ Manifest to qinda's overlay hub before the distfile. Never override MAKEOPTS.
 | Flag | Default | Pulls in | Enables |
 |---|---|---|---|
 | `rar` | on | app-arch/unrar | read/test RAR |
-| `rar-create` | off | app-arch/rar (proprietary trialware) | create/modify RAR |
+| `rar-create` | on (since 0.1.0-r1) | app-arch/rar (proprietary trialware; licence needed after 40 days) | create/modify RAR |
 | `legacy` | on | lha, arj, unace, zoo | LHA, ARJ, ACE, Zoo |
 | `cab` | on | cabextract, gcab | CAB extract and create |
 | `installers` | on | innoextract, unshield | Inno Setup, InstallShield |

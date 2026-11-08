@@ -92,7 +92,7 @@ QList<FormatSpec> buildTable()
                         { "application/vnd.rar", "application/x-rar", "application/x-rar-compressed",
                           "application/vnd.comicbook-rar", "application/x-cbr" },
                         { rar, sz, la, unar }, { rar }),
-                3, { M { "rar5", "RAR 5" }, M { "rar4", "RAR 4 (legacy)" } });
+                3, { M { "rar5", "RAR 5" } });   // rar 7.x can no longer write RAR 4
     t << archive("tar", "Tar", "Uncompressed tape archive; keeps Unix permissions",
                  { "tar", "cbt", "ova", "gem" }, { "application/x-tar", "application/x-ustar", "application/x-cbt" },
                  { la, sz, unar }, { la, sz });

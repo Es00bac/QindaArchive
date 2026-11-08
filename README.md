@@ -41,7 +41,7 @@ By group (full table with extensions and engines in [docs/formats.md](docs/forma
 | libarchive | app-arch/libarchive | always |
 | 7-Zip | app-arch/7zip | always |
 | unrar | app-arch/unrar | `rar` |
-| rar (create RAR) | app-arch/rar, proprietary trialware | `rar-create` |
+| rar (create RAR) | app-arch/rar, proprietary trialware (on by default) | `rar-create` |
 | LHA, ARJ, ACE, Zoo | app-arch/lha, arj, unace, zoo | `legacy` |
 | CAB | app-arch/cabextract, gcab | `cab` |
 | Installers | app-arch/innoextract, unshield | `installers` |
