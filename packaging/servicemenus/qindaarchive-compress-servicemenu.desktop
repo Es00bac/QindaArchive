@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: LGPL-3.0-or-later
+[Desktop Entry]
+Type=Service
+Name=QindaArchive
+X-KDE-ServiceTypes=KonqPopupMenu/Plugin
+MimeType=all/allfiles;inode/directory;
+Actions=compress;compress-zip;compress-7z;compress-targz;
+X-KDE-Submenu=QindaArchive
+X-KDE-Priority=TopLevel
+
+[Desktop Action compress]
+Name=Compress…
+Exec=qindaarchive --compress %F
+Icon=qindaarchive
+
+[Desktop Action compress-zip]
+Name=Compress to ZIP
+Exec=qindaarchive --compress-as zip %F
+Icon=qindaarchive
+
+[Desktop Action compress-7z]
+Name=Compress to 7z
+Exec=qindaarchive --compress-as 7z %F
+Icon=qindaarchive
+
+[Desktop Action compress-targz]
+Name=Compress to tar.gz
+Exec=qindaarchive --compress-as tar.gz %F
+Icon=qindaarchive

@@ -151,11 +151,13 @@ QList<FormatSpec> buildTable()
                           { sz }), FormatKind::Installer);
     t << noMime(withKind(archive("compound", "OLE compound file", "Microsoft compound document storage",
                                  { "doc", "xls", "ppt", "msg", "aaf" }, {}, { sz }), FormatKind::Installer));
-    t << withKind(archive("exe", "Windows executable", "Self-extracting archives, PE resources, installers",
+    // AGENT-NOTE: no MIME registration for .exe — QindaArchive must not
+    // offer itself as a handler for every Windows program.
+    t << noMime(withKind(archive("exe", "Windows executable", "Self-extracting archives, PE resources, installers",
                           { "exe", "dll", "sys", "sfx" },
                           { "application/vnd.microsoft.portable-executable", "application/x-msdownload",
                             "application/x-ms-dos-executable" },
-                          { sz, rar, la, unar }), FormatKind::Installer);
+                          { sz, rar, la, unar }), FormatKind::Installer));
     {
         FormatSpec f = withKind(archive("nsis", "NSIS installer", "Nullsoft Scriptable Install System package",
                                         { "exe" }, {}, { sz }), FormatKind::Installer);

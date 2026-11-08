@@ -45,6 +45,9 @@ if(QINDAARCHIVE_APP)
     install(FILES packaging/org.qinda.QindaArchive.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
     install(FILES packaging/qindaarchive.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
     install(FILES packaging/org.qinda.QindaArchive.metainfo.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
+    install(FILES packaging/servicemenus/qindaarchive-servicemenu.desktop
+                  packaging/servicemenus/qindaarchive-compress-servicemenu.desktop
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/kio/servicemenus)
     install(FILES README.md docs/formats.md DESTINATION ${CMAKE_INSTALL_DOCDIR})
 endif()
 

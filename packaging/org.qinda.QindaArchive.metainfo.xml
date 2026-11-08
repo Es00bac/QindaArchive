@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: LGPL-3.0-or-later -->
+<component type="desktop-application">
+  <id>org.qinda.QindaArchive</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LGPL-3.0-or-later</project_license>
+  <name>QindaArchive</name>
+  <summary>Open, extract and create archives of every kind</summary>
+  <description>
+    <p>QindaArchive is a native QindaTK (Qt 6 / QML) archive manager for the QindaQt desktop. It browses, tests, extracts, creates and modifies archives through a pluggable set of backends and uses whichever installed tool can handle each format.</p>
+    <p>Features:</p>
+    <ul>
+      <li>ZIP, 7z, RAR, tar with gzip, bzip2, XZ, Zstandard, LZ4, LZMA, lzip, lzop, Brotli, lrzip and more</li>
+      <li>Unix packages and archives: deb, rpm, cpio, ar, xar, WARC</li>
+      <li>Windows formats: CAB, MSI, WIM, CHM, ARJ, LHA, ACE, Zoo, ZPAQ, installers and self-extractors</li>
+      <li>Disk and file-system images: ISO, DMG, SquashFS, AppImage, VHD, VMDK, QCOW2 and others</li>
+      <li>Classic Mac and exotic formats through The Unarchiver</li>
+      <li>Password-protected archives, multi-volume sets and integrity testing</li>
+      <li>Command-line and file-manager integration: extract here, extract to, compress to ZIP, 7z or tar.gz</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">org.qinda.QindaArchive.desktop</launchable>
+  <categories>
+    <category>Utility</category>
+    <category>Archiving</category>
+    <category>Compression</category>
+    <category>Qt</category>
+  </categories>
+  <keywords>
+    <keyword>archive</keyword>
+    <keyword>zip</keyword>
+    <keyword>7z</keyword>
+    <keyword>rar</keyword>
+    <keyword>tar</keyword>
+    <keyword>extract</keyword>
+    <keyword>compress</keyword>
+  </keywords>
+  <provides>
+    <binary>qindaarchive</binary>
+    <mediatype>application/zip</mediatype>
+    <mediatype>application/x-zip-compressed</mediatype>
+    <mediatype>application/x-zip</mediatype>
+    <mediatype>application/java-archive</mediatype>
+    <mediatype>application/x-java-archive</mediatype>
+    <mediatype>application/vnd.android.package-archive</mediatype>
+    <mediatype>application/x-xpinstall</mediatype>
+    <mediatype>application/vnd.comicbook+zip</mediatype>
+    <mediatype>application/x-cbz</mediatype>
+    <mediatype>application/msix</mediatype>
+    <mediatype>application/x-7z-compressed</mediatype>
+    <mediatype>application/x-cb7</mediatype>
+    <mediatype>application/vnd.rar</mediatype>
+    <mediatype>application/x-rar</mediatype>
+    <mediatype>application/x-rar-compressed</mediatype>
+    <mediatype>application/vnd.comicbook-rar</mediatype>
+    <mediatype>application/x-cbr</mediatype>
+    <mediatype>application/x-tar</mediatype>
+    <mediatype>application/x-ustar</mediatype>
+    <mediatype>application/x-cbt</mediatype>
+    <mediatype>application/x-compressed-tar</mediatype>
+    <mediatype>application/gzip</mediatype>
+    <mediatype>application/x-gzip</mediatype>
+    <mediatype>application/x-bzip2-compressed-tar</mediatype>
+    <mediatype>application/x-bzip-compressed-tar</mediatype>
+    <mediatype>application/x-bzip1-compressed-tar</mediatype>
+    <mediatype>application/x-bzip2</mediatype>
+    <mediatype>application/x-bzip</mediatype>
+    <mediatype>application/x-bzip1</mediatype>
+    <mediatype>application/x-xz-compressed-tar</mediatype>
+    <mediatype>application/x-xz</mediatype>
+    <mediatype>application/x-zstd-compressed-tar</mediatype>
+    <mediatype>application/zstd</mediatype>
+    <mediatype>application/x-zstd</mediatype>
+    <mediatype>application/x-lz4-compressed-tar</mediatype>
+    <mediatype>application/x-lz4</mediatype>
+    <mediatype>application/x-lzma-compressed-tar</mediatype>
+    <mediatype>application/x-lzma</mediatype>
+    <mediatype>application/x-lzip-compressed-tar</mediatype>
+    <mediatype>application/x-lzip</mediatype>
+    <mediatype>application/x-tzo</mediatype>
+    <mediatype>application/x-lzop</mediatype>
+    <mediatype>application/x-tarz</mediatype>
+    <mediatype>application/x-compress</mediatype>
+    <mediatype>application/x-brotli</mediatype>
+    <mediatype>application/x-lrzip-compressed-tar</mediatype>
+    <mediatype>application/x-lrzip</mediatype>
+    <mediatype>application/x-bzip3-compressed-tar</mediatype>
+    <mediatype>application/x-bzip3</mediatype>
+    <mediatype>application/x-cpio</mediatype>
+    <mediatype>application/x-bcpio</mediatype>
+    <mediatype>application/x-sv4cpio</mediatype>
+    <mediatype>application/x-sv4crc</mediatype>
+    <mediatype>application/x-archive</mediatype>
+    <mediatype>application/vnd.debian.binary-package</mediatype>
+    <mediatype>application/x-deb</mediatype>
+    <mediatype>application/x-rpm</mediatype>
+    <mediatype>application/x-source-rpm</mediatype>
+    <mediatype>application/x-redhat-package-manager</mediatype>
+    <mediatype>application/x-xar</mediatype>
+    <mediatype>application/warc</mediatype>
+    <mediatype>application/vnd.ms-cab-compressed</mediatype>
+    <mediatype>application/x-msi</mediatype>
+    <mediatype>application/x-ole-storage</mediatype>
+    <mediatype>application/x-msdownload</mediatype>
+    <mediatype>application/x-ms-dos-executable</mediatype>
+    <mediatype>application/x-ms-wim</mediatype>
+    <mediatype>application/vnd.ms-htmlhelp</mediatype>
+    <mediatype>application/x-chm</mediatype>
+    <mediatype>application/x-arj</mediatype>
+    <mediatype>application/x-lha</mediatype>
+    <mediatype>application/x-lzh-compressed</mediatype>
+    <mediatype>application/x-lhz</mediatype>
+    <mediatype>application/x-ace</mediatype>
+    <mediatype>application/x-zoo</mediatype>
+    <mediatype>application/x-zpaq</mediatype>
+    <mediatype>application/x-stuffit</mediatype>
+    <mediatype>application/x-stuffitx</mediatype>
+    <mediatype>application/x-sit</mediatype>
+    <mediatype>application/x-arc</mediatype>
+    <mediatype>application/x-alz</mediatype>
+    <mediatype>application/vnd.efi.iso</mediatype>
+    <mediatype>application/x-cd-image</mediatype>
+    <mediatype>application/x-iso9660-image</mediatype>
+    <mediatype>application/x-apple-diskimage</mediatype>
+    <mediatype>application/vnd.squashfs</mediatype>
+    <mediatype>application/x-squashfs</mediatype>
+    <mediatype>application/vnd.appimage</mediatype>
+    <mediatype>application/x-iso9660-appimage</mediatype>
+  </provides>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-11-08"/>
+  </releases>
+</component>
